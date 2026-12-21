@@ -83,7 +83,7 @@ app.get('/', (req, res, next) => {
 If you want to remove a layout at the route level you can use the `NoLayout` value.
 
 ```typescript {:copy}
-import NoLayout from 'tsx-express'
+import { NoLayout } from 'tsx-express'
 import MyView from "../views/MyView"
 
 app.get('/', (req, res, next) => {
@@ -168,16 +168,20 @@ When using HTMX it can be useful to render a route with and without layouts so i
 You can achieve this by detecting various HTMX headers such as `hx-request` and removing your layouts as required.
 
 ```typescript {:copy}
-if (req.headers["hx-request"]) options = {layout:'noLayout', childLayout:'noLayout'}
+import { NoLayout } from 'tsx-express'
+
+if (req.headers["hx-request"]) options = {layout:NoLayout, childLayout:NoLayout}
 res.renderReact(MyView,undefined,options)
 ```
 
 If this is a pattern you use more generally you could also catch this similar to :
 
 ```typescript {:copy}
+import { NoLayout } from 'tsx-express'
+
 app.get('*', (req, res, next) => {
       if (req.headers["hx-request"]) {
-            res.setReactLayouts( 'noLayout', 'noLayout');
+            res.setReactLayouts( NoLayout, NoLayout);
       }
       next();
 })

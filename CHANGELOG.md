@@ -3,6 +3,18 @@
 
 A simple React view engine for Express 
 
+## Version 1.0.0
+
+- Fixed `setReactLayouts` sharing layout state across requests
+- Store and read layouts from `res.reactLayouts` for each response
+- Throw render errors from `getHtml` and pass them to `next(error)`
+- `getHtml()` now renders with `renderToStaticMarkup()` and returns HTML directly.
+- Accept `React.memo()` and `forwardRef` views and layouts.
+- Fixed `NoLayout` as a value that can be imported and passed to remove a layout.
+- Removed unecessary `next` calls from demo
+- Updated tests and examples
+- Updated dependencies
+
 ## Version 0.9.3
 
 - Added `showView` helper function

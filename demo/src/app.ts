@@ -1,10 +1,9 @@
 import express from 'express';
-import {  tsxExpress } from 'tsx-express';
+import {  tsxExpress, NoLayout } from 'tsx-express';
 
 
 import Layout1 from "./views/Layout1"
 import Layout2 from "./views/Layout2"
-import LayoutChild from "./views/LayoutChild"
 
 import Detail1, { AddressViewProps } from "./views/Address"
 import { generateRandomAddress } from './address';
@@ -33,24 +32,22 @@ app.use(tsxExpress( { defaultLayout:Layout1 } ))
       app, when users login, etc.
 */
 app.get('*', (req, res, next) => {
-     // res.setReactLayouts("noLayout","noLayout")
-      next();
+     // res.setReactLayouts(NoLayout, NoLayout)
+     next();
 })
 
 
-app.get('/', (req, res, next) => {
+app.get('/', (req, res) => {
       res.locals.title= "Address Layout One"
       res.renderReact(Detail1)
-      next();
 })
 
 /*
       Here we override the default layout with Layout2
 */
-app.get('/layout2', (req, res, next) => {
+app.get('/layout2', (req, res) => {
       res.locals.title= "Address Layout Two"
       res.renderReact(Detail1, undefined,{layout:Layout2})
-      next();
 })
 
 /*
@@ -59,10 +56,9 @@ app.get('/layout2', (req, res, next) => {
       We'll also populate the view with a random address.
 */
 
-app.get('/address', (req, res, next) => {
+app.get('/address', (req, res) => {
       const props : AddressViewProps = generateRandomAddress();
-      res.renderReact(Detail1, props, {layout:'noLayout', childLayout:'noLayout'})
-      next();
+      res.renderReact(Detail1, props, {layout:NoLayout, childLayout:NoLayout})
 })
 
 app.listen(port, () => {

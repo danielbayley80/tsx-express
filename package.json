@@ -1,6 +1,6 @@
 {
       "name": "tsx-express",
-      "version": "0.9.3",
+      "version": "1.0.0",
       "description": "A simple React view engine for Express",
 
       "publishConfig": {

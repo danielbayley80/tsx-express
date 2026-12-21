@@ -1,5 +1,5 @@
 import React from "react";
-import { ReactGlobalOptions, ReactResponseOptions, getHtml, tsxExpress} from "../ReactViews";
+import { ReactGlobalOptions, ReactResponseOptions, getHtml, tsxExpress, NoLayout} from "../ReactViews";
 import { HelloWorld, Layout1, LayoutGlobal, mockProps, ViewError, ViewLocals, ViewProps } from "./mocks";
 
 describe('getHtml', () => {
@@ -23,6 +23,32 @@ describe('getHtml', () => {
       test('render simple view with props supplied', () => {
             const html = getHtml(ViewProps, mockProps);
             expect(html).toContain('<div>Hello Daniel</div>');
+      });
+
+      test('render adjacent text without hydration comments', () => {
+            const AdjacentText = () => React.createElement('p', null, 'A', 'B', 'C');
+            const html = getHtml(AdjacentText);
+            expect(html).toBe('<p>ABC</p>');
+      });
+
+      test('render a memoized view', () => {
+            const MemoHello = React.memo(HelloWorld);
+            const html = getHtml(MemoHello);
+            expect(html).toContain('<div>Hello World</div>');
+      });
+
+      test('render a forwardRef view', () => {
+            const ForwardRefHello = React.forwardRef<HTMLDivElement>((_props, ref) => (
+                  React.createElement('div', { ref }, 'Hello World')
+            ));
+            const html = getHtml(ForwardRefHello);
+            expect(html).toContain('<div>Hello World</div>');
+      });
+
+      test('render a view using a memoized layout', () => {
+            const MemoLayout = React.memo(Layout1);
+            const html = getHtml(HelloWorld, undefined, undefined, { layout: MemoLayout });
+            expect(html).toContain('<div class="custom"><div>Hello World</div></div>');
       });
 
       test('render view that expects props but no props provided', () => {
@@ -50,7 +76,7 @@ describe('getHtml', () => {
       });
 
       test('render view removing the layout using noLayout', () => {
-            const responseOptions: ReactResponseOptions = { layout: "noLayout" }
+            const responseOptions: ReactResponseOptions = { layout: NoLayout }
             const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal }
             const html = getHtml(ViewProps, mockProps, globalOptions, responseOptions);
             expect(html).toContain('<div>Hello Daniel</div>');
@@ -66,28 +92,33 @@ describe('getHtml', () => {
       test('render error for an invalid view', () => {
             const responseOptions: ReactResponseOptions = { layout: Layout1 }
             const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal }
-            const html = getHtml({} as any, mockProps, globalOptions, responseOptions);
-            expect(html).toContain('<!-- Invalid view -->');
+            expect(() => getHtml({} as any, mockProps, globalOptions, responseOptions))
+                  .toThrow('Invalid view');
       });
 
       test('render error for invalid default layout', () => {
             const globalOptions = { defaultLayout: "invalid value" };
-            const html = getHtml(HelloWorld, undefined, globalOptions as any);
-            expect(html).toContain('<!-- Invalid layout -->');
+            expect(() => getHtml(HelloWorld, undefined, globalOptions as any))
+                  .toThrow('Invalid layout');
       })
 
       test('render error for invalid response layout', () => {
             const responseOptions = { layout: "invalid value" }
-            const html = getHtml(HelloWorld, undefined, undefined, responseOptions as any);
-            expect(html).toContain('<!-- Invalid layout -->');
+            expect(() => getHtml(HelloWorld, undefined, undefined, responseOptions as any))
+                  .toThrow('Invalid layout');
       });
 
+      test('render error for invalid child layout', () => {
+            const responseOptions = { childLayout: "invalid value" }
+            expect(() => getHtml(HelloWorld, undefined, undefined, responseOptions as any))
+                  .toThrow('Invalid child layout');
+      });
 
       test('render error for error thrown in view', () => {
             const responseOptions: ReactResponseOptions = { layout: Layout1 }
             const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal }
-            const html = getHtml(ViewError, mockProps, globalOptions, responseOptions);
-            expect(html).toContain('<!-- Rendering error -->');
+            expect(() => getHtml(ViewError, mockProps, globalOptions, responseOptions))
+                  .toThrow('Error rendering test view');
       });
 
 });

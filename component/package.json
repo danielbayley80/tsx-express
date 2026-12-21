@@ -1,6 +1,6 @@
 {
   "name": "tsx-express",
-  "version": "0.9.3",
+  "version": "1.0.0",
   "description": "Use React TSX views with Express",
   "type": "commonjs",
   "main": "dist/ReactViews.js",

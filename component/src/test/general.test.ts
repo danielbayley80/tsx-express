@@ -2,9 +2,9 @@
  
 
 import express, { Express, Request, Response } from 'express';
-import {  tsxExpress } from './../ReactViews';
+import {  tsxExpress, NoLayout } from './../ReactViews';
 import request from 'supertest';
-import {HelloWorld, Layout1, ViewLocals} from './mocks'
+import {HelloWorld, Layout1, LayoutGlobal, ViewLocals} from './mocks'
 
 describe('tsxExpress', () => {
     let app: Express;
@@ -61,8 +61,7 @@ describe('renderReact', () => {
 
         await request(app)
             .get('/')
-            .expect(200)
-            .expect('<!-- Rendering error -->');
+            .expect(500);
     });
 });
 
@@ -100,7 +99,7 @@ describe('renderReact with custom layout', () => {
       it('should render without layout', async () => {
 
           app.get('/', (req: Request, res: Response) => {
-               res.setReactLayouts("noLayout","noLayout")
+               res.setReactLayouts(NoLayout, NoLayout)
                res.renderReact(HelloWorld, {} );
           });
   
@@ -108,5 +107,56 @@ describe('renderReact with custom layout', () => {
               .get('/')
               .expect(200)
               .expect('<div>Hello World</div>');
+      });
+  });
+
+  describe('setReactLayouts request isolation', () => {
+      let app: Express;
+
+      beforeEach(() => {
+          app = express();
+          app.use(tsxExpress({defaultLayout:Layout1}));
+
+          app.get('/override', (req: Request, res: Response) => {
+               res.setReactLayouts(undefined, LayoutGlobal)
+               res.renderReact(HelloWorld, {} );
+          });
+
+          app.get('/default', (req: Request, res: Response) => {
+               res.renderReact(HelloWorld, {} );
+          });
+      });
+
+      it('should not share layout overrides across requests', async () => {
+          await request(app)
+              .get('/override')
+              .expect(200)
+              .expect('<body><div>Hello World</div></body>');
+
+          await request(app)
+              .get('/default')
+              .expect(200)
+              .expect('<div class="custom"><div>Hello World</div></div>');
+      });
+  });
+
+  describe('setReactLayouts with no startup options', () => {
+      let app: Express;
+
+      beforeEach(() => {
+          app = express();
+          app.use(tsxExpress());
+
+          app.get('/', (req: Request, res: Response) => {
+               res.setReactLayouts(undefined, Layout1)
+               res.renderReact(HelloWorld, {} );
+          });
+      });
+
+      it('should apply layouts set on the response', async () => {
+          await request(app)
+              .get('/')
+              .expect(200)
+              .expect('<div class="custom"><div>Hello World</div></div>');
       });
   });

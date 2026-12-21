@@ -38,30 +38,27 @@ app.get('*', (req, res, next) => {
 The default home route then renders the `Detail1` view.
 
 ```typescript {:copy}
-app.get('/', (req, res, next) => {
+app.get('/', (req, res) => {
       res.locals.title= "Address Layout One"
       res.renderReact(Detail1)
-      next();
 })
 ```
 
 There is also a route that shows how to apply another layout at the route level
 
 ```typescript {:copy}
-app.get('/layout2', (req, res, next) => {
+app.get('/layout2', (req, res) => {
       res.locals.title= "Address Layout Two"
       res.renderReact(Detail1, undefined,{layout:Layout2})
-      next();
 })
 ```
 
 Finally there is an address route that responds with the address view and removes and layout or child layout. This is so the content can be loaded in an HTML element by HTMX without the layouts.
 
 ```typescript {:copy}
-app.get('/address', (req, res, next) => {
+app.get('/address', (req, res) => {
       const props : AddressViewProps = generateRandomAddress();
-      res.renderReact(Detail1, props, {layout:'noLayout', childLayout:'noLayout'})
-      next();
+      res.renderReact(Detail1, props, {layout:NoLayout, childLayout:NoLayout})
 })
 ```
 
