@@ -37,7 +37,7 @@ npm i tsx-express
 
 ## App setup
 
-Setup express as normal and use `tsxExpress` middleware method in your main application file passing in  optional `ReactGlobalOptions` options. ReactGlobalOptions allows you to specify both a default and child layout.
+Setup express as normal and use `tsxExpress` middleware method in your main application file passing in  optional `ReactGlobalOptions` options. ReactGlobalOptions allows you to specify a default layout, a child layout, and optional HTMX partial autodetection.
 
 ```typescript {:copy}
 import express from 'express';
@@ -92,6 +92,16 @@ app.get('/', (req, res, next) => {
 })
 ```
 
+If you want to render a view as a partial, you can pass `{ partial: true }`. This strips both the layout and child layout for that render.
+
+```typescript {:copy}
+import MyView from "../views/MyView"
+
+app.get('/fragment', (req, res) => {
+      res.renderReact(MyView, undefined, { partial: true });
+})
+```
+
 ## Overriding layouts
 
 Additional `setReactLayouts` method on the response object allows you to set the layout and child layout.
@@ -104,6 +114,15 @@ app.get('*', (req, res, next) => {
             res.setReactLayouts( NewChildLayout, MainLayout);
       }
       next();
+})
+```
+
+`setReactPartial()` marks the current response as a partial by removing both the layout and child layout. Later middleware or a route can still call this, or restore layouts with `setReactLayouts()`.
+
+```typescript {:copy}
+app.get('/fragment', (req, res) => {
+      res.setReactPartial();
+      res.renderReact(MyView);
 })
 ```
 
@@ -163,29 +182,60 @@ router.get('/myPage', showView(MyView));
 
 ## HTMX Tip
 
-When using HTMX it can be useful to render a route with and without layouts so it can be loaded directly or from an HTMX request. 
+When using HTMX it can be useful to render a route with and without layouts so it can be loaded directly or from an HTMX request.
 
-You can achieve this by detecting various HTMX headers such as `hx-request` and removing your layouts as required.
+Direct support is now available through `ReactGlobalOptions`:
 
 ```typescript {:copy}
-import { NoLayout } from 'tsx-express'
-
-if (req.headers["hx-request"]) options = {layout:NoLayout, childLayout:NoLayout}
-res.renderReact(MyView,undefined,options)
+app.use(tsxExpress({
+  defaultLayout: Layout1,
+  autoHtmxPartial: true,
+}));
 ```
 
-If this is a pattern you use more generally you could also catch this similar to :
+When `autoHtmxPartial` is enabled, HTMX requests are rendered without the default layout or child layout. Boosted requests and history restore requests still receive the full layout.
+
+`autoHtmxPartial` is applied when `tsxExpress` handles the request. Register `tsxExpress` first. After that, a global `*` handler or an individual route can still override the layouts with `setReactLayouts()`, `setReactPartial()`, or the options passed to `renderReact()`.
 
 ```typescript {:copy}
-import { NoLayout } from 'tsx-express'
+app.use(tsxExpress({
+  defaultLayout: Layout1,
+  autoHtmxPartial: true,
+}));
 
-app.get('*', (req, res, next) => {
-      if (req.headers["hx-request"]) {
-            res.setReactLayouts( NoLayout, NoLayout);
-      }
-      next();
+// swap out views glovbally based on some criteria
+app.get("*", (req, res, next) => {
+  if (res.locals.isAuthenticated) {
+    res.setReactLayouts(NewChildLayout, MainLayout);
+  }
+  next();
+});
+
+// render partial globally based on some criteria
+app.get("*", (req, res, next) => {
+   if (req.headers["some-header"]) {
+      res.setReactPartial();
+   }
+  next();
+});
+```
+
+You can still mark a single route as a partial or update layouts as needed:
+
+```typescript {:copy}
+app.get('/address', (req, res) => {
+      res.renderReact(MyView, undefined, { partial: true });
 })
+
+// or 
+
+app.get('/address', (req, res) => {
+      res.setReactPartial();
+      res.renderReact(MyView);
+})
+
 ```
+ 
 
 [version]: https://badgen.net/github/tag/danielbayley80/tsx-express?label=Version&color=0f6bff
 [license]: https://badgen.net/github/license/danielbayley80/tsx-express?label=License&color=0f6bff

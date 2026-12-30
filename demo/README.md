@@ -17,20 +17,19 @@ npm run dev
 
 > **NOTE** - The demo project references the local component not the npm package.
 
-Firstly there is some basic setup along with the React views setup. In this example we're setting a default layout and no child layout.
+Firstly there is some basic setup along with the React views setup. In this example we're setting a default layout, enabling HTMX partial autodetection, and using no child layout.
 
 ```typescript {:copy}
-app.use(tsxExpress( { defaultLayout:Layout1 } ))
+app.use(tsxExpress( { defaultLayout:Layout1, autoHtmxPartial:true } ))
 ```
 
-A generic route uses `setReactLayouts` to add a child layout. It accepts both child and main layout.
+A generic route can still use `setReactLayouts` to add a child layout. It accepts both child and main layout. Because this runs after `tsxExpress`, it can also override `autoHtmxPartial`.
 
-In this example it applies a child layout in all cases but it could be used based on a particular path , if a user is logged in etc.
-
+In this example it can apply a child layout, or it could be used based on a particular path, if a user is logged in etc.
 
 ```typescript {:copy}
 app.get('*', (req, res, next) => {
-      res.setReactLayouts(LayoutChild)
+      // res.setReactLayouts(LayoutChild)
       next();
 })
 ```
@@ -53,16 +52,16 @@ app.get('/layout2', (req, res) => {
 })
 ```
 
-Finally there is an address route that responds with the address view and removes and layout or child layout. This is so the content can be loaded in an HTML element by HTMX without the layouts.
+Finally there is an address route that responds with the address view as a partial. This is so the content can be loaded in an HTML element by HTMX without the layouts, including if the route is opened directly.
 
 ```typescript {:copy}
 app.get('/address', (req, res) => {
       const props : AddressViewProps = generateRandomAddress();
-      res.renderReact(Detail1, props, {layout:NoLayout, childLayout:NoLayout})
+      res.renderReact(Detail1, props, {partial:true})
 })
 ```
 
-When the `get address` button is clicked, HTMX calls the `address` route and a populated html form is returned.
+When the `get address` button is clicked, HTMX calls the `address` route and a populated html form is returned. With `autoHtmxPartial` enabled, an HTMX request to a normal route such as `/` would also return the view without the layout.
 
 
 

@@ -11,6 +11,7 @@ declare global {
           interface Response {
               renderReact: <P>(component: ReactComponent<P>, props?: P, options?: ReactResponseOptions) => void;
               setReactLayouts: <P>(childLayout?: ReactLayout ,layout?: ReactLayout) => void;
+              setReactPartial: () => void;
               reactLayouts: {
                   layout?: ReactLayout;
                   childLayout?: ReactLayout;
@@ -40,6 +41,7 @@ export type NoLayout = typeof NoLayout;
 export interface ReactGlobalOptions {
       defaultLayout?: ReactLayout;       // adds a default layout to all requests.
       defaultChildLayout?: ReactLayout;       // adds a default layout to all requests.
+      autoHtmxPartial?: boolean;         // strip layouts for HTMX partial requests.
 }
 
 /**
@@ -48,6 +50,7 @@ export interface ReactGlobalOptions {
 export interface ReactResponseOptions {
       layout?: ReactComponent<any> | NoLayout;      // overrides the layout for this request with either a layout or removing the default.
       childLayout?: ReactComponent<any> | NoLayout;
+      partial?: boolean;                            // strip both layouts for this render.
 }
 
 /**
@@ -69,6 +72,14 @@ export function tsxExpress(options?: ReactGlobalOptions) {
             if (childLayout) res.reactLayouts.childLayout = childLayout;
             if (layout) res.reactLayouts.layout = layout;
           };
+          res.setReactPartial = () => {
+            res.reactLayouts.layout = NoLayout;
+            res.reactLayouts.childLayout = NoLayout;
+          };
+
+        if (defaults.autoHtmxPartial && isHtmxPartial(req)) {
+          res.setReactPartial();
+        }
 
         res.renderReact = getRenderReact(res, next);
         next(); // Proceed to the next middleware
@@ -112,9 +123,10 @@ export function getHtml(
 ): string {
       // get the layout giving precedence to the current response options.
       // if the value is noLayout we explicitly remove the layout.
-      let layout = responseOptions?.layout || globalOptions?.defaultLayout
+      // partial:true strips both layouts unless that slot is set explicitly.
+      let layout = responseOptions?.layout || (responseOptions?.partial ? NoLayout : globalOptions?.defaultLayout)
       if (layout === NoLayout) layout = undefined;
-      let layoutChild = responseOptions?.childLayout || globalOptions?.defaultChildLayout
+      let layoutChild = responseOptions?.childLayout || (responseOptions?.partial ? NoLayout : globalOptions?.defaultChildLayout)
       if (layoutChild === NoLayout) layoutChild = undefined;
       if (!isValidLayout(layout)) throw new Error("Invalid layout");
       if (!isValidLayout(layoutChild)) throw new Error("Invalid child layout");
@@ -137,6 +149,14 @@ export function showView(view:ReactComponent<any>) {
       }
       return showView;
 }
+
+function isHtmxPartial(req: Request) {
+      return Boolean(
+            req.headers["hx-request"] &&
+            !req.headers["hx-boosted"] &&
+            !req.headers["hx-history-restore-request"]
+      );
+  }
 
 function isValidLayout(view:any) {
       if (!view) return true;

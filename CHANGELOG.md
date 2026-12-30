@@ -3,6 +3,14 @@
 
 A simple React view engine for Express 
 
+## Version 1.1.0
+
+- Added `autoHtmxPartial` option to strip layouts for HTMX partial requests
+- Added `res.setReactPartial()` to mark a response as a partial
+- Added `partial: true` to `ReactResponseOptions` for a single `renderReact()` call
+- HTMX autodetection keeps the full layout for boosted and history restore requests
+- Later middleware and routes can still override layouts after `tsxExpress`
+
 ## Version 1.0.0
 
 - Fixed `setReactLayouts` sharing layout state across requests

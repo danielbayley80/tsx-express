@@ -82,6 +82,20 @@ describe('getHtml', () => {
             expect(html).toContain('<div>Hello Daniel</div>');
       })
 
+      test('render view as a partial strips layouts', () => {
+            const responseOptions: ReactResponseOptions = { partial: true }
+            const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal, defaultChildLayout: Layout1 }
+            const html = getHtml(ViewProps, mockProps, globalOptions, responseOptions);
+            expect(html).toBe('<div>Hello Daniel</div>');
+      })
+
+      test('render view as a partial still allows an explicit layout', () => {
+            const responseOptions: ReactResponseOptions = { partial: true, layout: Layout1 }
+            const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal }
+            const html = getHtml(ViewProps, mockProps, globalOptions, responseOptions);
+            expect(html).toContain('<div class="custom"><div>Hello Daniel</div></div>');
+      })
+
       test('renders HTML without layout specified', () => {
             const globalOptions: ReactGlobalOptions = {};
             const responseOptions: ReactResponseOptions = {}

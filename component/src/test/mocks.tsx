@@ -30,6 +30,10 @@ export function LayoutGlobal({children} : any): ReactElement {
       return (<body>{children}</body>)
 }
 
+export function LayoutChild({children} : any): ReactElement {
+      return (<section className="child">{children}</section>)
+}
+
 
 
 export function ViewLocals({locals} : IViewProps ): ReactElement {
