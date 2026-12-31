@@ -41,6 +41,9 @@
                   "tsx-express": [
                         "../component/src"
                   ],
+                  "tsx-express/*": [
+                        "../component/src/*"
+                  ],
  
         }
   }  ,   

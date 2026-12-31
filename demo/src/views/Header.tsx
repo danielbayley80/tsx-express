@@ -17,6 +17,10 @@ export default function View({ title, color }: HeaderViewProps): ReactElement {
                   <header className={css}>
                         <div className='max-w-sm mx-auto bg-base-200 text-white text-xl'>
                               TSX-EXPRESS DEMO
+                              <nav className='mt-2 text-base'>
+                                    <a href="/" className='mr-4 underline text-white hover:text-blue-200'>Address</a>
+                                    <a href="/search" className='underline text-white hover:text-blue-200'>Search</a>
+                              </nav>
                         </div>
                   </header>
 

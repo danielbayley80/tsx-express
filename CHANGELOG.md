@@ -1,7 +1,36 @@
- 
- # React Views for Express
+# Change log
 
-A simple React view engine for Express 
+[Guide](/component/README.md) | [Using HTMX](/HTMX.md) | [FAQ](/FAQ.md) | [Demo](/demo/README.md) | [Background](/BACKGROUND.md) | [Change log](/CHANGELOG.md)
+
+## Version 1.2.0
+
+Changes to be aware of when updating :
+
+- Fixed missing `<!DOCTYPE html>`. Remove it with `doctype: false` in `ReactGlobalOptions`
+- Made `react` and `react-dom` peer dependencies (so they need to be installed in your app)
+- Refined `ReactResponseOptions` as a union type.
+- `autoHtmxPartial` now also applies when layouts are set later, with `setReactLayouts()` or on the route. Use `partial: false` on the route to send the layouts to HTMX
+
+Views :
+
+- Updated `showView()` to accept `ReactResponseOptions`
+- Added `partial: false` to always use the layouts, overriding `setReactPartial()` and `autoHtmxPartial`
+- Added `res.renderReactFragments()` to return several views in one response
+- Added `showNotFound()` and `reactErrorHandler()` helpers
+
+HTMX :
+
+- `autoHtmxPartial` now sets the `Vary` header, so caches keep full pages and partials apart
+- Added `req.htmx` to read HTMX request headers
+- Added `res.htmx` to set HTMX response headers
+- Added console warning if boosted/history request is rendered as a partial
+- Added optional types for `hx-*` attributes with `import "tsx-express/htmx-jsx"` to improve React coding experience.
+
+Docs :
+
+- Updated the guide, and added HTMX, HTMX examples, FAQ and background pages
+- Added a menu to every page
+- Added a search and paging example to the demo
 
 ## Version 1.1.0
 
@@ -19,7 +48,7 @@ A simple React view engine for Express
 - `getHtml()` now renders with `renderToStaticMarkup()` and returns HTML directly.
 - Accept `React.memo()` and `forwardRef` views and layouts.
 - Fixed `NoLayout` as a value that can be imported and passed to remove a layout.
-- Removed unecessary `next` calls from demo
+- Removed unnecessary `next` calls from demo
 - Updated tests and examples
 - Updated dependencies
 
@@ -45,4 +74,3 @@ A simple React view engine for Express
 ## Version 0.9.0
 
 - Initial release
-

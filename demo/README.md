@@ -1,15 +1,12 @@
- 
- # React Views for Express
+# Demo
 
-A simple React view engine for Express 
-
-## Demo Project
+[Guide](/component/README.md) | [Using HTMX](/HTMX.md) | [FAQ](/FAQ.md) | [Demo](/demo/README.md) | [Background](/BACKGROUND.md) | [Change log](/CHANGELOG.md)
 
 In the repo there is a simple demo project using express, tailwind, tsx-express and HTMX.
 
- ![Demo app](/resources/demo.webp)
+![Demo app](/resources/demo.webp)
 
- To start the project do so from the `demo` folder :
+To start the project do so from the `demo` folder :
  
 ```console {:copy}
 npm run dev
@@ -23,7 +20,7 @@ Firstly there is some basic setup along with the React views setup. In this exam
 app.use(tsxExpress( { defaultLayout:Layout1, autoHtmxPartial:true } ))
 ```
 
-A generic route can still use `setReactLayouts` to add a child layout. It accepts both child and main layout. Because this runs after `tsxExpress`, it can also override `autoHtmxPartial`.
+A generic route can still use `setReactLayouts` to add a child layout. It accepts both child and main layout. This sets how the full page looks, so `autoHtmxPartial` still returns only the view to HTMX.
 
 In this example it can apply a child layout, or it could be used based on a particular path, if a user is logged in etc.
 
@@ -52,7 +49,7 @@ app.get('/layout2', (req, res) => {
 })
 ```
 
-Finally there is an address route that responds with the address view as a partial. This is so the content can be loaded in an HTML element by HTMX without the layouts, including if the route is opened directly.
+There is an address route that responds with the address view as a partial. This is so the content can be loaded in an HTML element by HTMX without the layouts, including if the route is opened directly.
 
 ```typescript {:copy}
 app.get('/address', (req, res) => {
@@ -63,8 +60,21 @@ app.get('/address', (req, res) => {
 
 When the `get address` button is clicked, HTMX calls the `address` route and a populated html form is returned. With `autoHtmxPartial` enabled, an HTMX request to a normal route such as `/` would also return the view without the layout.
 
+## Search and paging
 
+The `/search` route searches a small list of books. It is one URL that returns something different depending on what is needed.
 
+| Request | Response |
+| --- | --- |
+| Opening `/search?q=the&page=2` directly | The full page |
+| A new search with HTMX | The results, and the count which is elsewhere on the page |
+| `Next` with HTMX | Only the results |
+
+The form and link also work with JavaScript turned off. The code is explained in [HTMX examples](/HTMX-EXAMPLES.md#search-and-paging).
+
+## Not found
+
+Any other URL renders the `NotFound` view with a 404 status, using `showNotFound`.
 
 [version]: https://badgen.net/github/tag/danielbayley80/tsx-express?label=Version&color=0f6bff
 [license]: https://badgen.net/github/license/danielbayley80/tsx-express?label=License&color=0f6bff
