@@ -35,14 +35,17 @@ export default function ResultCount({ total, oob }: { total: number; oob?: boole
 }
 
 export default function SearchResults({ q, page, lastPage, results }: SearchData) {
-      const next = `/search?q=${encodeURIComponent(q)}&page=${page + 1}`;
+      const pageUrl = (n: number) => `/search?q=${encodeURIComponent(q)}&page=${n}`;
       return (
             <>
                   <ul>
                         {results.map((book) => <li key={book.id}>{book.title}</li>)}
                   </ul>
+                  {page > 1 && (
+                        <a href={pageUrl(page - 1)} hx-get={pageUrl(page - 1)} hx-target="#results" hx-push-url="true">Previous</a>
+                  )}
                   {page < lastPage && (
-                        <a href={next} hx-get={next} hx-target="#results" hx-push-url="true">Next</a>
+                        <a href={pageUrl(page + 1)} hx-get={pageUrl(page + 1)} hx-target="#results" hx-push-url="true">Next</a>
                   )}
             </>
       );
@@ -69,7 +72,7 @@ app.get('/search', (req, res) => {
             ]);
       }
 
-      // Next page : page 2+ just updates the results
+      // Page 2+ : only the results change
       return res.renderReact(SearchResults, data);
 });
 ```

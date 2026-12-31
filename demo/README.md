@@ -68,7 +68,7 @@ The `/search` route searches a small list of books. It is one URL that returns s
 | --- | --- |
 | Opening `/search?q=the&page=2` directly | The full page |
 | A new search with HTMX | The results, and the count which is elsewhere on the page |
-| `Next` with HTMX | Only the results |
+| `Next` or `Previous` with HTMX | Only the results |
 
 The form and link also work with JavaScript turned off. The code is explained in [HTMX examples](/HTMX-EXAMPLES.md#search-and-paging).
 

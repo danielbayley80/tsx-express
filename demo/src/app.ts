@@ -92,7 +92,7 @@ app.get('/search', (req, res) => {
             ])
       }
 
-      // the next page only changes the results
+      // changing page only changes the results
       return res.renderReact(SearchResults, data)
 })
 
