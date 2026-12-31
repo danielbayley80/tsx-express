@@ -2,7 +2,7 @@
  
 
 import express, { Express, Request, Response } from 'express';
-import {  tsxExpress, NoLayout } from './../ReactViews';
+import {  tsxExpress, NoLayout, showView } from './../ReactViews';
 import request from 'supertest';
 import {HelloWorld, Layout1, LayoutChild, LayoutGlobal, ViewLocals} from './mocks'
 
@@ -83,7 +83,7 @@ describe('renderReact with custom layout', () => {
           await request(app)
               .get('/')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
   });
 
@@ -131,12 +131,12 @@ describe('renderReact with custom layout', () => {
           await request(app)
               .get('/override')
               .expect(200)
-              .expect('<body><div>Hello World</div></body>');
+              .expect('<!DOCTYPE html><body><div>Hello World</div></body>');
 
           await request(app)
               .get('/default')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
   });
 
@@ -157,7 +157,7 @@ describe('renderReact with custom layout', () => {
           await request(app)
               .get('/')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
   });
 
@@ -226,7 +226,7 @@ describe('renderReact with custom layout', () => {
           await request(app)
               .get('/')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
 
       it('should keep the layout for a boosted HTMX request', async () => {
@@ -235,7 +235,7 @@ describe('renderReact with custom layout', () => {
               .set('hx-request', 'true')
               .set('hx-boosted', 'true')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
 
       it('should keep the layout for a history restore request', async () => {
@@ -244,7 +244,7 @@ describe('renderReact with custom layout', () => {
               .set('hx-request', 'true')
               .set('hx-history-restore-request', 'true')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
 
       it('should not leak a partial response into the next request', async () => {
@@ -257,7 +257,7 @@ describe('renderReact with custom layout', () => {
           await request(app)
               .get('/')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
   });
 
@@ -278,59 +278,89 @@ describe('renderReact with custom layout', () => {
               .get('/')
               .set('hx-request', 'true')
               .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
+              .expect('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
       });
   });
 
-  describe('autoHtmxPartial later overrides', () => {
-      let app: Express;
+  describe('autoHtmxPartial with layouts set later', () => {
+      const VIEW = '<div>Hello World</div>';
+      const DEFAULT = `<!DOCTYPE html><div class="custom">${VIEW}</div>`;
+      const GLOBAL = `<!DOCTYPE html><body>${VIEW}</body>`;
+      const GLOBAL_CHILD = `<!DOCTYPE html><body><section class="child">${VIEW}</section></body>`;
+      const CHILD = `<section class="child">${VIEW}</section>`;
 
-      beforeEach(() => {
-          app = express();
+      const app = express();
+      app.use(tsxExpress({defaultLayout:Layout1, autoHtmxPartial:true}));
+      app.use('/account', (req: Request, res: Response, next) => {
+           res.setReactLayouts(LayoutChild, LayoutGlobal);
+           next();
+      });
+      app.use('/fragment', (req: Request, res: Response, next) => {
+           res.setReactPartial();
+           next();
+      });
+      app.get('/account', showView(HelloWorld));
+      app.get('/account/full', showView(HelloWorld, { partial: false }));
+      app.get('/layout', showView(HelloWorld, { layout: LayoutGlobal }));
+      app.get('/child', showView(HelloWorld, { childLayout: LayoutChild }));
+      app.get('/full', showView(HelloWorld, { partial: false }));
+      app.get('/full-layout', showView(HelloWorld, { partial: false, layout: LayoutGlobal }));
+      app.get('/full-child', showView(HelloWorld, { partial: false, layout: NoLayout, childLayout: LayoutChild }));
+      app.get('/fragment', showView(HelloWorld));
+      app.get('/fragment/full', showView(HelloWorld, { partial: false }));
+      app.get('/fragment/layout', showView(HelloWorld, { layout: LayoutGlobal }));
+      app.get('/fragment/set', (req: Request, res: Response) => {
+           res.setReactLayouts(undefined, LayoutGlobal);
+           res.renderReact(HelloWorld);
+      });
+      app.get('/fragment/set-full', (req: Request, res: Response) => {
+           res.setReactLayouts(LayoutChild, LayoutGlobal);
+           res.setReactPartial();
+           res.renderReact(HelloWorld, undefined, { partial: false });
+      });
+
+      // history restore requests for a partial also log a warning, see htmx.test.ts
+      let warn: jest.SpyInstance;
+      beforeEach(() => { warn = jest.spyOn(console, 'warn').mockImplementation(() => { }); });
+      afterEach(() => warn.mockRestore());
+
+      // path, normal request, HTMX partial request
+      it.each([
+           ['/account', GLOBAL_CHILD, VIEW],
+           ['/account/full', GLOBAL_CHILD, GLOBAL_CHILD],
+           ['/layout', GLOBAL, VIEW],
+           ['/child', `<!DOCTYPE html><div class="custom">${CHILD}</div>`, VIEW],
+           ['/full', DEFAULT, DEFAULT],
+           ['/full-layout', GLOBAL, GLOBAL],
+           ['/full-child', CHILD, CHILD],
+           ['/fragment', VIEW, VIEW],
+           ['/fragment/full', DEFAULT, DEFAULT],
+           ['/fragment/layout', GLOBAL, VIEW],
+           ['/fragment/set', GLOBAL, VIEW],
+           ['/fragment/set-full', GLOBAL_CHILD, GLOBAL_CHILD],
+      ])('should render %s for a page and for HTMX', async (path, page, htmx) => {
+          await request(app).get(path).expect(200).expect(page);
+          await request(app).get(path).set('hx-request', 'true').expect(200).expect(htmx);
+          await request(app).get(path).set({ 'hx-request': 'true', 'hx-history-restore-request': 'true' }).expect(200).expect(page);
+      });
+  });
+
+  describe('autoHtmxPartial with fragments', () => {
+      it('should only add layouts that are set on the fragment', async () => {
+          const app = express();
           app.use(tsxExpress({defaultLayout:Layout1, autoHtmxPartial:true}));
-
-          app.get('*', (req: Request, res: Response, next) => {
-               if (req.path === '/restored') {
-                    res.setReactLayouts(undefined, LayoutGlobal);
-               }
-               next();
+          app.get('/', (req: Request, res: Response) => {
+               res.setReactLayouts(undefined, LayoutGlobal);
+               res.renderReactFragments([
+                    { view: HelloWorld },
+                    { view: HelloWorld, options: { childLayout: LayoutChild } },
+                    { view: HelloWorld, options: { partial: false } },
+               ]);
           });
-
-          app.get('/restored', (req: Request, res: Response) => {
-               res.renderReact(HelloWorld, {} );
-          });
-
-          app.get('/route-restore', (req: Request, res: Response) => {
-               res.setReactLayouts(undefined, Layout1);
-               res.renderReact(HelloWorld, {} );
-          });
-
-          app.get('/explicit-layout', (req: Request, res: Response) => {
-               res.renderReact(HelloWorld, {}, { layout: LayoutGlobal });
-          });
-      });
-
-      it('should allow a later star handler to restore a layout', async () => {
-          await request(app)
-              .get('/restored')
-              .set('hx-request', 'true')
-              .expect(200)
-              .expect('<body><div>Hello World</div></body>');
-      });
-
-      it('should allow a route to restore a layout', async () => {
-          await request(app)
-              .get('/route-restore')
-              .set('hx-request', 'true')
-              .expect(200)
-              .expect('<div class="custom"><div>Hello World</div></div>');
-      });
-
-      it('should allow explicit renderReact layout options to override', async () => {
-          await request(app)
-              .get('/explicit-layout')
-              .set('hx-request', 'true')
-              .expect(200)
-              .expect('<body><div>Hello World</div></body>');
+          await request(app).get('/').set('hx-request', 'true').expect(200).expect(
+               '<div>Hello World</div>'
+               + '<section class="child"><div>Hello World</div></section>'
+               + '<body><div>Hello World</div></body>'
+          );
       });
   });

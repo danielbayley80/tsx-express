@@ -6,3 +6,14 @@ node_modules/**/*
 test/**/*
 .npmignore
 .npmrc
+
+# ignore compiled tests
+
+dist/test
+dist/types/test
+
+# ignore config and build files
+
+jest.config.js
+tsconfig.json
+*.tsbuildinfo

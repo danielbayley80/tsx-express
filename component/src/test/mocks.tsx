@@ -5,7 +5,7 @@ const MockLayoutGlobal =
  
 
 import React, { ReactElement } from 'react'
-import { IViewProps } from 'src/ReactViews';
+import { IErrorViewProps, IViewProps } from 'src/ReactViews';
 
 declare global {
       namespace Express {
@@ -50,4 +50,12 @@ export function ViewProps({name} : Props ): ReactElement {
 
 export function ViewError({name} : Props ): ReactElement {
       throw new Error("Error rendering test view");
+}
+
+export function ViewNotFound({locals} : IViewProps ): ReactElement {
+      return (<h1>Not found {locals.message}</h1>)
+}
+
+export function ViewErrorPage({error, locals} : IErrorViewProps ): ReactElement {
+      return (<h1>{error.message} {locals.message}</h1>)
 }

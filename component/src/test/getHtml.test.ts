@@ -89,8 +89,9 @@ describe('getHtml', () => {
             expect(html).toBe('<div>Hello Daniel</div>');
       })
 
-      test('render view as a partial still allows an explicit layout', () => {
-            const responseOptions: ReactResponseOptions = { partial: true, layout: Layout1 }
+      test('an explicit layout overrides partial when JavaScript passes both', () => {
+            // the types reject this combination, see types.test.ts
+            const responseOptions = { partial: true, layout: Layout1 } as any
             const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal }
             const html = getHtml(ViewProps, mockProps, globalOptions, responseOptions);
             expect(html).toContain('<div class="custom"><div>Hello Daniel</div></div>');
@@ -101,6 +102,29 @@ describe('getHtml', () => {
             const responseOptions: ReactResponseOptions = {}
             const html = getHtml(ViewProps, mockProps, globalOptions, responseOptions);
             expect(html).toContain('<div>Hello Daniel</div>');
+      });
+
+      test('adds the default doctype before a main layout', () => {
+            const html = getHtml(HelloWorld, undefined, { defaultLayout: Layout1 });
+            expect(html).toBe('<!DOCTYPE html><div class="custom"><div>Hello World</div></div>');
+      });
+
+      test('uses a custom doctype', () => {
+            const html = getHtml(HelloWorld, undefined, { defaultLayout: Layout1, doctype: '<!doctype html>\n' });
+            expect(html).toBe('<!doctype html>\n<div class="custom"><div>Hello World</div></div>');
+      });
+
+      test('does not add a doctype when it is disabled', () => {
+            const html = getHtml(HelloWorld, undefined, { defaultLayout: Layout1, doctype: false });
+            expect(html).toBe('<div class="custom"><div>Hello World</div></div>');
+      });
+
+      test('does not add a doctype without a main layout', () => {
+            const globalOptions: ReactGlobalOptions = { defaultLayout: LayoutGlobal, defaultChildLayout: Layout1 };
+            expect(getHtml(HelloWorld)).toBe('<div>Hello World</div>');
+            expect(getHtml(HelloWorld, undefined, globalOptions, { partial: true })).toBe('<div>Hello World</div>');
+            expect(getHtml(HelloWorld, undefined, globalOptions, { layout: NoLayout }))
+                  .toBe('<div class="custom"><div>Hello World</div></div>');
       });
 
       test('render error for an invalid view', () => {

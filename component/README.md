@@ -1,43 +1,42 @@
- 
 # React Views for Express
 
-A simple React view engine for Express 
+A simple React view engine for Express (with HTMX support)
 
 [![][version]](https://www.npmjs.com/package/tsx-express)
 
-## Background
+[Guide](https://github.com/danielbayley80/tsx-express/blob/master/component/README.md) | [Using HTMX](https://github.com/danielbayley80/tsx-express/blob/master/HTMX.md) | [FAQ](https://github.com/danielbayley80/tsx-express/blob/master/FAQ.md) | [Demo](https://github.com/danielbayley80/tsx-express/blob/master/demo/README.md) | [Background](https://github.com/danielbayley80/tsx-express/blob/master/BACKGROUND.md) | [Change log](https://github.com/danielbayley80/tsx-express/blob/master/CHANGELOG.md)
 
-I prefer old school approach to websites, where the server is responsible for state management and serves up HTML content with a sprinkling of interactivity added on the front end. I also like type safety, intellisense, etc. More recently I've been using HTMX and looking for a new view engine. I've used Handlebars, ejs, etc. but none really fit the bill. 
+This is the full guide to using tsx-express as a view engine. It renders React components on the server and sends plain HTML, in the same way you would use Handlebars or EJS.
 
-My main design goals were :
-
-- Similar approach as HBS / EJS
-- Specify a default / global master layout
-- Be able to override this at the route level
-- Pass a view at the route level
-- Automatically expose locals to the view
-- Pass custom properties to the view 
-- Strongly typed where possible
-
-Enter tsx-express, a simple React view engine for express. 
-
-> **DISCLAIMER** - I am not a professional developer, this is a side/weekend project.
-
-Contexts and other features are not implemented to keep this as a simple view engine, similar to other view engines.
+- [Getting started](#getting-started)
+- [App setup](#app-setup)
+- [Route setup](#route-setup)
+- [Overriding layouts](#overriding-layouts)
+- [Layouts](#layouts)
+- [Views](#views)
+- [Show view helper](#show-view-helper)
+- [Not found and error views](#not-found-and-error-views)
+- [HTMX](#htmx)
 
 ## Getting started
 
-Setup is pretty easy. 
-
-You'll need `express`, `react` and `tsx-express`.
+You'll need `express`, `react`, `react-dom` and `tsx-express`.
 
 ```console {:copy}
-npm i tsx-express
+npm i tsx-express express react react-dom
+```
+
+`react` and `react-dom` are peer dependencies, so your app and tsx-express share one copy of React. React 18.3 is supported.
+
+For TypeScript you'll also want the types, and `"jsx": "react"` in your `tsconfig.json`.
+
+```console {:copy}
+npm i -D typescript @types/express @types/react @types/react-dom
 ```
 
 ## App setup
 
-Setup express as normal and use `tsxExpress` middleware method in your main application file passing in  optional `ReactGlobalOptions` options. ReactGlobalOptions allows you to specify a default layout, a child layout, and optional HTMX partial autodetection.
+Setup express as normal and use `tsxExpress` middleware method in your main application file passing in optional `ReactGlobalOptions`. Register it before your routes.
 
 ```typescript {:copy}
 import express from 'express';
@@ -48,6 +47,15 @@ const app = express();
 
 app.use(tsxExpress( { defaultLayout:Layout1 } ));
 ```
+
+| Option | Default | |
+| --- | --- | --- |
+| `defaultLayout` | none | Main layout for every view |
+| `defaultChildLayout` | none | Layout rendered inside the main layout |
+| `doctype` | `<!DOCTYPE html>` | Added before the main layout. Use another string, or `false` to turn it off |
+| `autoHtmxPartial` | `false` | Remove layouts when HTMX asks for a partial |
+
+JSX has no way of writing a doctype, so tsx-express adds it for you. 
 
 ## Route setup
 
@@ -66,7 +74,7 @@ app.get('/', (req, res, next) => {
 
 You'll notice that your properties are strongly typed according to your view.
 
-![typed renderReact method](/resources/renderReactMethod.webp)
+![typed renderReact method](https://raw.githubusercontent.com/danielbayley80/tsx-express/master/resources/renderReactMethod.webp)
 
 If you want to override the default layout or child layout at the route level you can pass in `ReactResponseOptions`.
 
@@ -92,6 +100,8 @@ app.get('/', (req, res, next) => {
 })
 ```
 
+### Partials
+
 If you want to render a view as a partial, you can pass `{ partial: true }`. This strips both the layout and child layout for that render.
 
 ```typescript {:copy}
@@ -102,11 +112,25 @@ app.get('/fragment', (req, res) => {
 })
 ```
 
+Only use this when the route should always return a partial.
+
+The options are either `{ partial: true }` or you can set the layouts with `{ layout, childLayout }`. 
+
+Use `{ partial: false }` to always return the layouts. This overrides `setReactPartial()` and `autoHtmxPartial`.
+
+### Status codes
+
+Set these as you normally would in Express.
+
+```typescript {:copy}
+res.status(422).renderReact(FormView, { errors });
+```
+
 ## Overriding layouts
 
-Additional `setReactLayouts` method on the response object allows you to set the layout and child layout.
+The `setReactLayouts` method on the response object allows you to set the layouts.
 
-This is handy for use elsewhere in your application when you might want to override layouts based on some other criteria. For example, for areas of an application, if a user is logged in, etc.
+This is handy for use elsewhere in your application. For example, if you want to change the layout when a user is logged in.
 
 ```typescript {:copy}
 app.get('*', (req, res, next) => {
@@ -117,7 +141,9 @@ app.get('*', (req, res, next) => {
 })
 ```
 
-`setReactPartial()` marks the current response as a partial by removing both the layout and child layout. Later middleware or a route can still call this, or restore layouts with `setReactLayouts()`.
+You can also use `setReactPartial()` to mark the current response as a partial. 
+
+Later middleware or a route can still call this, or restore layouts with `setReactLayouts()`. Anything set in the `renderReact` options overrides both.
 
 ```typescript {:copy}
 app.get('/fragment', (req, res) => {
@@ -159,9 +185,17 @@ Similarly you may want to pass locals to your views. Again you can use the `IVie
 ```typescript {:copy}
 export default function MyView({ locals }: IViewProps): ReactElement {
       return (
-      <>
+      <h1>{locals.title}</h1>
+      )
+}
+```
 
-      </>
+If a view has its own properties as well as locals, use `Partial<IViewProps>`. Otherwise TypeScript expects you to pass the locals to `renderReact` yourself.
+
+```typescript {:copy}
+export default function MyView({ name, locals }: { name: string } & Partial<IViewProps>): ReactElement {
+      return (
+      <h1>{locals?.title} {name}</h1>
       )
 }
 ```
@@ -171,71 +205,82 @@ export default function MyView({ locals }: IViewProps): ReactElement {
 The `showView` helper method makes it quick and easy to render a view when making a simple get request where only locals are required.
 
 ```typescript {:copy}
-import MyView from "../views/MyView"
+import { NoLayout, showView } from 'tsx-express'
 
 const router = express.Router();
-                      
-router.get('/myPage', showView(MyView));  
 
+router.get('/about', showView(AboutView));
 ```
 
-
-## HTMX Tip
-
-When using HTMX it can be useful to render a route with and without layouts so it can be loaded directly or from an HTMX request.
-
-Direct support is now available through `ReactGlobalOptions`:
+It takes the same options as `renderReact`, so you can change the layouts or return a partial.
 
 ```typescript {:copy}
-app.use(tsxExpress({
-  defaultLayout: Layout1,
-  autoHtmxPartial: true,
-}));
+router.get('/help', showView(HelpView, { layout: Layout2 }));
+router.get('/print', showView(PrintView, { childLayout: NoLayout }));
+router.get('/menu', showView(MenuView, { partial: true }));
 ```
 
-When `autoHtmxPartial` is enabled, HTMX requests are rendered without the default layout or child layout. Boosted requests and history restore requests still receive the full layout.
+If the view needs anything from the request, use `renderReact` instead.
 
-`autoHtmxPartial` is applied when `tsxExpress` handles the request. Register `tsxExpress` first. After that, a global `*` handler or an individual route can still override the layouts with `setReactLayouts()`, `setReactPartial()`, or the options passed to `renderReact()`.
+## Not found and error views
+
+`showNotFound` renders a view with a 404 status. `reactErrorHandler` renders a view when a route or another view throws. Add them after all of your routes, in this order.
 
 ```typescript {:copy}
-app.use(tsxExpress({
-  defaultLayout: Layout1,
-  autoHtmxPartial: true,
-}));
+import { NextFunction, Request, Response } from 'express';
+import { reactErrorHandler, showNotFound, tsxExpress } from 'tsx-express'
 
-// swap out views glovbally based on some criteria
-app.get("*", (req, res, next) => {
-  if (res.locals.isAuthenticated) {
-    res.setReactLayouts(NewChildLayout, MainLayout);
-  }
-  next();
+app.use(tsxExpress({ defaultLayout: Layout1 }));
+
+// ... your routes
+
+app.use(showNotFound(NotFoundView));
+
+app.use((error: any, req: Request, res: Response, next: NextFunction) => {
+      console.error(error);
+      next(error);
 });
-
-// render partial globally based on some criteria
-app.get("*", (req, res, next) => {
-   if (req.headers["some-header"]) {
-      res.setReactPartial();
-   }
-  next();
-});
+app.use(reactErrorHandler(ErrorView));
 ```
 
-You can still mark a single route as a partial or update layouts as needed:
+Express only logs an error when nothing else handles it, which is why this example logs it first.
+
+The error view is passed the `error` along with locals. Avoid showing `error.message` or `error.stack` to your users, as they can give away details of your application.
 
 ```typescript {:copy}
-app.get('/address', (req, res) => {
-      res.renderReact(MyView, undefined, { partial: true });
-})
+import { IErrorViewProps } from 'tsx-express'
 
-// or 
-
-app.get('/address', (req, res) => {
-      res.setReactPartial();
-      res.renderReact(MyView);
-})
-
+export default function ErrorView({ error, locals }: IErrorViewProps): ReactElement {
+      return (
+      <h1>Sorry, something went wrong</h1>
+      )
+}
 ```
- 
+
+The status is 500, unless you had already set an error status or the error has its own, such as the 400 from `express.json()`. If the error view throws too, that error goes to the next Express error handler.
+
+In Express 4, errors in an `async` route need to be passed to `next(error)`.
+
+## HTMX
+
+tsx-express works well with [HTMX](https://htmx.org), where one URL often needs to return a full page or just part of it. Load HTMX in your layout and turn on `autoHtmxPartial`.
+
+```typescript {:copy}
+app.use(tsxExpress({ defaultLayout: Layout1, autoHtmxPartial: true }));
+
+// a full page in the browser, only the view for an HTMX request
+app.get('/news', showView(NewsView));
+```
+
+This works with any layout, including those set with `setReactLayouts()` or on the route. To send the layouts to HTMX as well, use `{ partial: false }` on the route.
+
+There is also :
+
+- `req.htmx` to read the HTMX request, such as `req.htmx.isPartial`
+- `res.htmx` to set HTMX response headers, such as `res.htmx.trigger('saved')`
+- `res.renderReactFragments()` to return several views in one response
+- `import "tsx-express/htmx-jsx"` to add types for the `hx-*` attributes
+
+See [Using HTMX](https://github.com/danielbayley80/tsx-express/blob/master/HTMX.md) for the full guide, and [HTMX examples](https://github.com/danielbayley80/tsx-express/blob/master/HTMX-EXAMPLES.md) for search and paging, forms and more.
 
 [version]: https://badgen.net/github/tag/danielbayley80/tsx-express?label=Version&color=0f6bff
-[license]: https://badgen.net/github/license/danielbayley80/tsx-express?label=License&color=0f6bff
