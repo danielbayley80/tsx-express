@@ -2,7 +2,26 @@
 
 [Guide](/component/README.md) | [Using HTMX](/HTMX.md) | [FAQ](/FAQ.md) | [Demo](/demo/README.md) | [Background](/BACKGROUND.md) | [Change log](/CHANGELOG.md)
 
+
+## Version 2.0.0
+
+Deprecating React in favour of Preact.
+
+> This is a breaking change. Some views may need a small compatibility changes.
+
+Following further testing, it was established that rendering in Preact is faster. A 50-item page took about 0.3 ms with React and about 0.03 ms with Preact. The HTML can differ slightly, for example how boolean attributes are rendered, but they remain functional and valid. 
+
+### Upgrading 
+
+To move to 2.0.0 from an earlier version, install Preact and alias `react` and `react-dom` to `preact/compat`. `preact` is a peer dependency, so the app and tsx-express share one copy. Apps that must keep using React should stay on 1.2.0.
+
+Views can keep `import React from 'react'`, `className`, and the existing names such as `renderReact`.
+
 ## Version 1.2.0
+
+Tidying up some rendering logic and adding more sigificant support for HTMX.
+
+> This version was not published to npm.
 
 Changes to be aware of when updating :
 
@@ -24,7 +43,7 @@ HTMX :
 - Added `req.htmx` to read HTMX request headers
 - Added `res.htmx` to set HTMX response headers
 - Added console warning if boosted/history request is rendered as a partial
-- Added optional types for `hx-*` attributes with `import "tsx-express/htmx-jsx"` to improve React coding experience.
+- Added optional types for `hx-*` attributes with `import "tsx-express/htmx-jsx"` to improve the TSX coding experience.
 
 Docs :
 

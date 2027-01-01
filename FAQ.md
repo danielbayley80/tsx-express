@@ -69,9 +69,9 @@ TSX accepts any attribute with a dash in the name, but knows nothing about it. A
 
 TSX only allows one colon in an attribute name. Use `hx-on--after-swap`. See [events](/HTMX.md#events).
 
-### Why does `hx-boost={true}` do nothing?
+### Can I write `hx-boost={true}`?
 
-React removes it. Use `hx-boost="true"`.
+Yes. Preact renders a boolean true as a bare attribute, which HTMX treats as enabled. Prefer `hx-boost="true"` in views.
 
 ### Can I use typed-htmx?
 

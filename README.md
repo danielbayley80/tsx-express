@@ -1,6 +1,6 @@
-# React Views for Express
+# Preact Views for Express
 
-A simple React view engine for Express (with HTMX support)
+A simple Preact view engine for Express (with HTMX support)
 
 [![][version]](https://www.npmjs.com/package/tsx-express)
 

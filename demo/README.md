@@ -14,7 +14,7 @@ npm run dev
 
 > **NOTE** - The demo project references the local component not the npm package.
 
-Firstly there is some basic setup along with the React views setup. In this example we're setting a default layout, enabling HTMX partial autodetection, and using no child layout.
+Firstly there is some basic setup along with the view setup. The demo uses Preact, and the views keep their React imports through the compatibility aliases. In this example we're setting a default layout, enabling HTMX partial autodetection, and using no child layout.
 
 ```typescript {:copy}
 app.use(tsxExpress( { defaultLayout:Layout1, autoHtmxPartial:true } ))

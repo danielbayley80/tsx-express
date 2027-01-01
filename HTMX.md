@@ -200,17 +200,17 @@ TSX accepts `hx-*` attributes without any setup, but does not check them. For au
 import "tsx-express/htmx-jsx";
 ```
 
-### Use strings, not booleans
+### Prefer strings
 
-React removes these attributes if the value is `true`, which includes leaving out the value.
+String values are the form to use in views.
 
 ```tsx
 <div hx-boost="true">   // works
-<div hx-boost={true}>   // removed by React
-<div hx-boost>          // removed by React
+<div hx-boost={true}>   // Preact renders a bare hx-boost attribute
+<div hx-boost>          // Preact renders a bare hx-boost attribute
 ```
 
-With the types on, the last two are errors.
+HTMX treats a bare attribute as enabled. With the types on, boolean values are accepted.
 
 ### Events
 

@@ -97,10 +97,12 @@ describe('htmx-jsx', () => {
             `)).toEqual([]);
       });
 
-      // React drops boolean values on these attributes, so they never reach the browser.
+      // Preact renders a boolean true as a bare attribute, which HTMX treats as enabled.
+      it('should accept boolean HTMX attributes', () => {
+            expect(check(`${enable} export const view = <div hx-boost={true} hx-preserve />;`)).toEqual([]);
+      });
+
       it.each([
-            'hx-boost={true}',
-            'hx-preserve',
             'hx-boost="yes"',
             'hx-swap={1}',
             'hx-on:click={() => {}}',
@@ -117,6 +119,6 @@ describe('htmx-jsx', () => {
       });
 
       it('should only apply when it is imported', () => {
-            expect(check(`import '../ReactViews'; export const view = <div hx-boost={true} hx-get={1} />;`)).toEqual([]);
+            expect(check(`import '../ReactViews'; export const view = <div hx-boost="yes" hx-get={1} />;`)).toEqual([]);
       });
 });

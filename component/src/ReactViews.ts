@@ -1,11 +1,11 @@
 import { Express, NextFunction, Request, Response } from 'express';
-import React from 'react';
-import ReactDOMServer from 'react-dom/server';
+import React from 'preact/compat';
+import { renderToStaticMarkup } from 'preact-render-to-string';
 import { getHtmxRequest, getHtmxResponse, HtmxRequest, HtmxResponse } from './htmx';
 
 export type { HtmxLocation, HtmxRequest, HtmxResponse, HtmxSwap, HtmxSwapStyle, HtmxTrigger } from './htmx';
 
-export type ReactComponent<P = any> = React.FC<P> | React.ExoticComponent<P>;
+export type ReactComponent<P = any> = React.FC<P> | React.MemoExoticComponent<React.FC<P>> | React.ForwardRefExoticComponent<P>;
 
 export type ReactLayout<P = any> = ReactComponent<P> | NoLayout;
 
@@ -251,7 +251,7 @@ export function getHtml(
             let element = React.createElement(view, props)
             if (layoutChild) { element = React.createElement(layoutChild, props, element) }
             if (layout) { element = React.createElement(layout, props, element) }
-            const html = ReactDOMServer.renderToStaticMarkup(element);
+            const html = renderToStaticMarkup(element);
             // JSX cannot include a doctype. Only a main layout is a full page.
             const doctype = layout ? globalOptions?.doctype ?? DEFAULT_DOCTYPE : false;
             return doctype ? doctype + html : html;
@@ -313,7 +313,11 @@ function isValidView(view: any) {
 }
 
 function isValidComponent(view: any) {
-      if (view?.prototype?.isReactComponent) return false;
+      // Preact memo and forwardRef are functions, and their prototype looks like a class component.
+      if (view?.prototype?.isReactComponent) {
+            if (view.type) return isValidComponent(view.type);
+            return typeof view.render === 'function';
+      }
       if (typeof view === 'function') return true;
       if (view?.$$typeof === Symbol.for('react.memo')) return isValidComponent(view.type);
       if (view?.$$typeof === Symbol.for('react.forward_ref')) return typeof view.render === 'function';

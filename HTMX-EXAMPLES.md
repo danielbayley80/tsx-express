@@ -156,6 +156,6 @@ A partial does not include your layout, so the title in the browser stays the sa
 </>
 ```
 
-Use a single string as shown, as React warns about a `<title>` with several children.
+Use a single string as shown. A `<title>` with several children is not valid HTML.
 
 Boosted links return the full page, so the title is updated for you.

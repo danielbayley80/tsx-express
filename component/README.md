@@ -1,12 +1,12 @@
-# React Views for Express
+# Preact Views for Express
 
-A simple React view engine for Express (with HTMX support)
+A simple Preact view engine for Express (with HTMX support)
 
 [![][version]](https://www.npmjs.com/package/tsx-express)
 
 [Guide](https://github.com/danielbayley80/tsx-express/blob/master/component/README.md) | [Using HTMX](https://github.com/danielbayley80/tsx-express/blob/master/HTMX.md) | [FAQ](https://github.com/danielbayley80/tsx-express/blob/master/FAQ.md) | [Demo](https://github.com/danielbayley80/tsx-express/blob/master/demo/README.md) | [Background](https://github.com/danielbayley80/tsx-express/blob/master/BACKGROUND.md) | [Change log](https://github.com/danielbayley80/tsx-express/blob/master/CHANGELOG.md)
 
-This is the full guide to using tsx-express as a view engine. It renders React components on the server and sends plain HTML, in the same way you would use Handlebars or EJS.
+This is the full guide to using tsx-express as a view engine. It renders Preact components on the server and sends plain HTML, in the same way you would use Handlebars or EJS. Views can keep the React style, with `import React from 'react'` and `className`, when `react` is aliased to Preact.
 
 - [Getting started](#getting-started)
 - [App setup](#app-setup)
@@ -20,19 +20,47 @@ This is the full guide to using tsx-express as a view engine. It renders React c
 
 ## Getting started
 
-You'll need `express`, `react`, `react-dom` and `tsx-express`.
+You'll need `express`, `preact` and `tsx-express`.
 
 ```console {:copy}
-npm i tsx-express express react react-dom
+npm i tsx-express express preact
 ```
 
-`react` and `react-dom` are peer dependencies, so your app and tsx-express share one copy of React. React 18.3 is supported.
+`preact` is a peer dependency, so your app and tsx-express share one copy of Preact. Preact 11.3 is supported.
 
-For TypeScript you'll also want the types, and `"jsx": "react"` in your `tsconfig.json`.
+Views can keep their React imports. Point `react` and `react-dom` at Preact's compatibility build:
+
+```json
+{
+      "dependencies": {
+            "react": "npm:@preact/compat",
+            "react-dom": "npm:@preact/compat"
+      }
+}
+```
+
+For TypeScript you'll also want the types, `"jsx": "react"` in your `tsconfig.json`, and the paths Preact documents:
 
 ```console {:copy}
-npm i -D typescript @types/express @types/react @types/react-dom
+npm i -D typescript @types/express
 ```
+
+```json
+{
+      "compilerOptions": {
+            "skipLibCheck": true,
+            "baseUrl": "./",
+            "paths": {
+                  "react": ["./node_modules/preact/compat/"],
+                  "react/jsx-runtime": ["./node_modules/preact/jsx-runtime"],
+                  "react-dom": ["./node_modules/preact/compat/"],
+                  "react-dom/*": ["./node_modules/preact/compat/*"]
+            }
+      }
+}
+```
+
+This is a breaking change from 1.2.0. An app that must keep using React should stay on 1.2.0. To move to 2.0.0, install Preact and add the aliases above.
 
 ## App setup
 

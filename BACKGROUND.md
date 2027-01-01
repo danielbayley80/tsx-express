@@ -14,7 +14,7 @@ My main design goals were :
 - Pass custom properties to the view 
 - Strongly typed where possible
 
-Enter tsx-express, a simple React view engine for express.
+Enter tsx-express, a simple Preact view engine for express. Views can keep the React style through Preact's compatibility build.
 
 ## Where HTMX fits in
 

@@ -15,5 +15,6 @@ dist/types/test
 # ignore config and build files
 
 jest.config.js
+jest-preact-transform.js
 tsconfig.json
 *.tsbuildinfo

@@ -3,18 +3,18 @@
  *
  *    import "tsx-express/htmx-jsx";
  *
- * Do not import this alongside typed-htmx, as both add the same attributes to React.
+ * Do not import this alongside typed-htmx, as both add the same attributes.
  *
- * Values are strings, not booleans. React drops hx-boost={true}, and attributes without a
- * value such as <div hx-preserve>, so these need to be written as hx-boost="true".
+ * String values are preferred, for example hx-boost="true". Preact also renders a boolean
+ * true as a bare attribute, which HTMX treats as enabled.
  */
-import type { } from 'react';
+import type { } from 'preact';
 import type { HtmxSwap, HtmxSwapStyle } from './htmx';
 
 // Allows any string while keeping the known values in autocomplete.
 type AnyString = string & {};
 
-type HtmxBoolean = 'true' | 'false';
+type HtmxBoolean = 'true' | 'false' | boolean;
 type HtmxUrlOrBoolean = HtmxBoolean | AnyString;
 
 type HtmxSelector =
@@ -82,18 +82,18 @@ export interface HtmxAttributes {
       'hx-swap-oob'?: 'true' | HtmxSwapStyle | `${HtmxSwapStyle}:${string}` | AnyString;
       'hx-select'?: string;
       'hx-select-oob'?: string;
-      'hx-preserve'?: 'true' | '';
+      'hx-preserve'?: 'true' | '' | boolean;
 
       // history
       'hx-push-url'?: HtmxUrlOrBoolean;
       'hx-replace-url'?: HtmxUrlOrBoolean;
       'hx-history'?: 'false' | 'true';
-      'hx-history-elt'?: 'true' | '';
+      'hx-history-elt'?: 'true' | '' | boolean;
 
       // behaviour
       'hx-indicator'?: HtmxSelector;
       'hx-disabled-elt'?: HtmxSelector;
-      'hx-disable'?: 'true' | '';
+      'hx-disable'?: 'true' | '' | boolean;
       'hx-disinherit'?: '*' | AnyString;
       'hx-inherit'?: '*' | AnyString;
       'hx-ext'?: string;
@@ -122,6 +122,6 @@ export interface HtmxAttributes {
       [handler: `hx-on-${string}`]: string | undefined;
 }
 
-declare module 'react' {
-      interface HTMLAttributes<T> extends HtmxAttributes { }
+declare module 'preact' {
+      interface HTMLAttributes<RefType extends EventTarget = EventTarget> extends HtmxAttributes { }
 }
